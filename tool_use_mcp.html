@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Quiz: Tool Use, Claude Code &amp; MCP, Accelerators</title>
+<meta name="claude:search" content="A 25-question practice quiz in the style of Claude certification exams. You read a short engineering scenario, pick one of four answers, and get an explanation plus a docs link after each answer. Covers tool use and schema design, Claude Code and MCP, and accelerators. Light card layout with a progress bar, keyboard shortcuts and a results screen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{--ink:#1b2340;--mute:#5b647d;--line:#e2e5ee;--bg:#eceff4;--accent:#e8763a;--ok:#1f8a5b;--okbg:#e7f5ee;--bad:#c0392b;--badbg:#fbeceb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.5;padding:28px 16px 60px}
+.card{max-width:760px;margin:0 auto;background:#fff;border-radius:18px;padding:36px;box-shadow:0 8px 30px rgba(27,35,64,.08)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+h1{font-size:38px;line-height:1.1;margin:10px 0 14px;letter-spacing:-.01em}
+h2{font-size:20px;margin:28px 0 12px}
+p.lead{color:var(--mute);margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:8px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:26px}.stat span{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile b{display:block;margin-bottom:4px}.tile span{font-size:14px;color:var(--mute)}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:13px 22px;font-weight:600;margin-top:22px}
+.primary:hover{background:#2b3560}
+.tip{font-size:13px;color:var(--mute);margin-top:14px}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 24px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.chip{display:inline-block;background:#fdeee5;color:#b4561f;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600;margin:10px 0 4px}
+.scen{font-weight:600;color:var(--mute);font-size:14px}
+.q{font-size:19px;margin:6px 0 20px;font-weight:500}
+.opt{display:flex;gap:14px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:600;font-size:13px}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.no{border-color:var(--bad);background:var(--badbg)}.opt.no .k{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.fb{border-radius:12px;padding:16px 18px;margin-top:16px;background:#f5f6fa}
+.fb b.t{display:block;margin-bottom:6px}
+.fb.good b.t{color:var(--ok)}.fb.bad b.t{color:var(--bad)}
+.fb a{color:var(--ink);font-weight:600}
+.big{font-size:56px;font-weight:700;line-height:1}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
+.rev{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:14px}
+.rev b{color:var(--bad)}
+.hide{display:none}
+@media(max-width:560px){.card{padding:22px}h1{font-size:30px}.stats,.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="card" id="app"></main>
+<script>
+const D="https://docs.claude.com/en/";
+const Q=[
+// ---- Tool use & schema design
+{t:"Tool use",s:"Weather lookup",q:"Claude replies with a tool_use block asking to call get_weather. Who actually runs the function?",o:["Claude runs it inside the model and returns the answer.","Your application code runs it, then sends the output back as a tool_result.","The Anthropic API runs it on its own servers.","The user runs it manually and pastes the result."],a:1,why:"Claude only decides which tool to call and with what inputs. Your code executes it (step 4 of the loop) and returns the result.",l:["Tool use overview",D+"agents-and-tools/tool-use/overview"]},
+{t:"Tool use",s:"Two similar tools",q:"search_docs and get_context_summary both say “use this to find information”, and Claude keeps picking the wrong one. What is the best fix?",o:["Rename both tools to shorter names.","Make both descriptions longer with more examples of the word “information”.","Add a sentence to each description saying when NOT to call it.","Remove the input schemas so Claude has less to reason about."],a:2,why:"Claude routes on descriptions. Identical descriptions give no signal, so each one needs an exclusion condition that marks its boundary.",l:["Define tools",D+"agents-and-tools/tool-use/implement-tool-use"]},
+{t:"Tool use",s:"Returning results",q:"Your app finishes running a tool and sends the output back. Which role carries the tool_result block?",o:["user","assistant","system","tool"],a:0,why:"tool_result blocks always go in the user role, in the turn right after the matching tool_use, with the same tool_use_id.",l:["Handle tool calls",D+"agents-and-tools/tool-use/implement-tool-use"]},
+{t:"Tool use",s:"Invented values",q:"A tool has an optional “filter” parameter, but it is marked required. Claude keeps making up filter values. What should you do?",o:["Add “never guess” to the system prompt.","Make the parameter a string instead of an enum.","Add a second tool that always supplies the filter.","Take it out of the required list so Claude can leave it out."],a:3,why:"Mark a field required only when the call makes no sense without it. Otherwise Claude has to fabricate a value.",l:["Tool use overview",D+"agents-and-tools/tool-use/overview"]},
+{t:"Tool use",s:"GitHub tools",q:"Your team wants Claude to review pull requests through GitHub. A well-maintained GitHub MCP server exists. What is the sensible approach?",o:["Write every GitHub tool schema yourself from scratch.","Connect the MCP server and let it provide the tool definitions.","Paste the GitHub API docs into every prompt.","Avoid tools and ask users to copy diffs by hand."],a:1,why:"When a good server already covers the operations, MCP adds capability without the overhead of writing and maintaining schemas.",l:["MCP connector",D+"agents-and-tools/mcp-connector"]},
+// ---- Claude Code & MCP
+{t:"Claude Code",s:"Unfamiliar codebase",q:"You joined a team yesterday and want Claude Code to read the repo and propose a plan without changing anything. Which permission mode fits?",o:["plan","bypassPermissions","acceptEdits","dontAsk"],a:0,why:"Plan mode keeps Claude read-only in the explore phase until you approve a plan, which suits unfamiliar code.",l:["Permissions",D+"claude-code/iam"]},
+{t:"Claude Code",s:"No more prompts",q:"A developer is tired of prompts and wants to switch to bypassPermissions on their laptop for a live repo. Where does that mode belong?",o:["On any developer laptop that has git backups.","In the user-level settings for every project.","In a shared project settings file for the whole team.","Only inside an isolated, disposable container or VM."],a:3,why:"Bypass removes every prompt and the protected-path guard. Keep it for sandboxes you can throw away.",l:["Permissions",D+"claude-code/iam"]},
+{t:"Claude Code",s:"Rules that conflict",q:"Project settings allow editing files, but the enterprise managed settings deny edits to .env files. Claude tries to edit .env. What happens?",o:["The project allow rule wins because it is more specific.","The edit is blocked, because a deny rule always wins.","Claude asks the user, who can override it.","Whichever setting was saved last wins."],a:1,why:"A deny rule beats an allow rule regardless of mode, and an enterprise deny cannot be overridden by users or projects.",l:["Settings",D+"claude-code/settings"]},
+{t:"Claude Code",s:"Where to gate",q:"During a refactor, Claude proposes editing a deployment config that several production services read. Where should a human step in?",o:["Nowhere; the agent’s own review is enough.","After release, if a customer reports a problem.","Before the write runs, because a wrong value is hard to undo.","Only in the pull request, after the file is already changed."],a:2,why:"Put the gate where being wrong is costly and hard to undo. Low-stakes edits can flow, this one cannot.",l:["Permissions",D+"claude-code/iam"]},
+{t:"Claude Code",s:"The long CLAUDE.md",q:"Your CLAUDE.md has grown to 800 lines and Claude ignored a rule about a protected folder. What is the best fix?",o:["Trim it to rules that change behavior, move path-specific guidance to a rules file, and use a hook for the must-never rule.","Add the rule again at the top in capital letters.","Add more lines explaining the rule in detail.","Delete CLAUDE.md and rely on memory."],a:0,why:"Size dilutes every rule. Keep the file small, scope rules by path, and enforce critical ones with a hook.",l:["Memory and CLAUDE.md",D+"claude-code/memory"]},
+{t:"Claude Code",s:"Skills and subagents",q:"You built a skill and a custom subagent, but the subagent never uses it. Why?",o:["Skills only work in the Messages API.","Subagents cannot read any files.","The skill’s description was too long.","Subagents start clean and do not inherit skills, so you must list the skill for them."],a:3,why:"Subagents run in their own context and do not preload skills. Name the skill explicitly for each subagent.",l:["Agent Skills",D+"agents-and-tools/agent-skills/overview"]},
+{t:"Claude Code",s:"Every single time",q:"You want a formatter to run after every file edit, with no exceptions. Which mechanism fits?",o:["A line in CLAUDE.md asking Claude to format files.","A PostToolUse hook that runs the formatter.","A subagent that formats on request.","A longer system prompt."],a:1,why:"A CLAUDE.md line is followed most of the time. A hook fires on every matching tool call regardless of what the model decides.",l:["Hooks",D+"claude-code/hooks"]},
+{t:"Claude Code",s:"Blocking a path",q:"You must stop Claude from ever editing .env.production, in any permission mode. What do you configure?",o:["A PostToolUse hook that logs the edit.","A PreToolUse hook that exits with code 2 for that path.","A note in the README.","A UserPromptSubmit hook that thanks the user."],a:1,why:"PreToolUse runs before the call, and exit code 2 blocks it with a reason the agent sees. PostToolUse cannot block.",l:["Hooks",D+"claude-code/hooks"]},
+{t:"Claude Code",s:"Plugin fails for teammates",q:"A plugin installs cleanly on every machine but its skill fails for everyone except the author. The skill calls /Users/alex/tools/check.sh. What is the fix?",o:["Ask teammates to create the same folder on their machines.","Tell teammates to reinstall the plugin.","Bundle the script and reference it with ${CLAUDE_PLUGIN_ROOT}.","Rename the plugin."],a:2,why:"An absolute path points at one person’s machine. Bundle the script and use the plugin-root variable so it resolves anywhere.",l:["Plugins",D+"claude-code/plugins"]},
+{t:"MCP",s:"A personal local tool",q:"You wrote a small MCP server that queries a database on your own laptop. Which transport and scope fit best?",o:["stdio transport with local scope.","HTTP transport with enterprise scope.","HTTP transport with project scope committed to the repo.","stdio transport committed to .mcp.json for the team."],a:0,why:"stdio runs the server as a local subprocess, and local scope keeps it private to you and this project.",l:["MCP in Claude Code",D+"claude-code/mcp"]},
+{t:"MCP",s:"The key in the config",q:"A developer pasted an API key straight into .mcp.json and committed it. What is the right response?",o:["Delete the key in the next commit; the history is fine.","Make the repository private and move on.","Add a comment in the file asking people not to copy it.","Rotate the key and replace it with an environment variable reference."],a:3,why:"A committed key stays in history. Treat it as compromised, rotate it, and reference an environment variable instead.",l:["MCP in Claude Code",D+"claude-code/mcp"]},
+{t:"MCP",s:"Staging worked, prod failed",q:"An OAuth-based MCP connection worked in staging but every sign-in fails in production with a redirect URI mismatch. What was missed?",o:["The production model is too slow.","Redirect URIs are registered per host, and the production host was never added.","OAuth only works in staging environments.","The access token was too long."],a:1,why:"OAuth providers only accept redirect URIs you registered. A new environment means a new host to register.",l:["MCP in Claude Code",D+"claude-code/mcp"]},
+// ---- Accelerators
+{t:"Accelerators",s:"The reusable template",q:"A second team could not reuse your agent template because the repo path, model name and thresholds are hardcoded. What should you have done?",o:["Parameterize them, document assumptions, and bundle an eval.","Written a longer README only.","Kept it as a loose script and shared the file.","Let each team copy and edit the code."],a:0,why:"Reuse needs parameters with documented defaults, written assumptions, and a bundled eval. Loose copies diverge.",l:["Claude Cookbooks","https://github.com/anthropics/claude-cookbooks"]},
+{t:"Accelerators",s:"The stalled pull request",q:"Your pull request to an open-source repo has sat for three weeks. The code is correct. What most likely helps?",o:["Ask the maintainer to merge it faster.","Add a runnable example, a test, and a short statement of assumptions.","Open the same pull request again.","Rewrite it as a much bigger change."],a:1,why:"Maintainers review what they can verify. An example, a test and stated assumptions save them from reconstructing your work.",l:["Claude Cookbooks","https://github.com/anthropics/claude-cookbooks"]},
+{t:"Accelerators",s:"What kind of requirement?",q:"“Customer data must be processed in the EU.” Which kind of requirement is that?",o:["A functional requirement about the user interface.","An infrastructure requirement about data residency.","A prompt-writing requirement.","Not a requirement until after launch."],a:1,why:"Residency, latency, scale and identity are infrastructure requirements. They often decide the platform, so capture them first.",l:["Claude on Amazon Bedrock",D+"api/claude-on-amazon-bedrock"]},
+{t:"Accelerators",s:"The moving alias",q:"Your app uses the model alias “opus”. One morning the alias moves to a new model and your parser breaks. What is the lasting fix?",o:["Fix the parser and keep the alias.","Add retries around the parser.","Ask users to refresh.","Pin the full model ID and promote new versions through an eval."],a:3,why:"Aliases move. Pinning means upstream changes are adopted on purpose, and an eval gate catches output-shape changes before production.",l:["Models overview",D+"about-claude/models/overview"]},
+{t:"Accelerators",s:"Where to run it",q:"A regulated customer already holds its compliance agreements on AWS and needs data kept in their AWS boundary. Where should the workload run?",o:["On the platform that matches the customer’s existing cloud and compliance.","On whichever platform your team used last time.","On the first-party API, because it gets new features first.","On a personal cloud account."],a:0,why:"Match the platform to the customer’s cloud, identity and compliance so you avoid a residency review from scratch.",l:["Claude on Amazon Bedrock",D+"api/claude-on-amazon-bedrock"]},
+{t:"Accelerators",s:"Comparing costs",q:"Two platforms have almost the same per-token price. How should you compare cost?",o:["Pick the one with the nicer dashboard.","Compare only the price per token.","Compare total cost per call, including egress, platform fees and integration effort.","Pick the one with the longest documentation."],a:2,why:"Per-token rates are broadly aligned. Total cost moves with egress, fees and integration work.",l:["Pricing",D+"about-claude/pricing"]},
+{t:"Accelerators",s:"The unmarked seam",q:"A Claude Code task fetches a web page and your code passes the text straight into the next Claude call as instructions. What is the problem?",o:["The page is probably too long.","Fetched content is untrusted, so it should be treated as data, not instructions.","The next call will be slower.","Nothing; each component passed its own tests."],a:1,why:"Every seam between components is a trust boundary. Content fetched from outside must be handled as data, with a control at the seam.",l:["Mitigate prompt injection",D+"test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks"]},
+{t:"Accelerators",s:"Moving to production",q:"Your lifecycle has a gate before full production. What should a new model version have to do to pass it?",o:["Be the newest version available.","Be approved by whoever is available.","Run for one day without errors in a notebook.","Clear the eval against the pinned baseline score."],a:3,why:"The eval is the deployment gate. A new version is promoted only if it matches or beats the pinned baseline.",l:["Develop tests",D+"test-and-evaluate/develop-tests"]}
+];
+const TOPICS=["Tool use","Claude Code","MCP","Accelerators"];
+const app=document.getElementById("app");
+let i=0,score=0,answers=[],locked=false;
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function home(){
+ i=0;score=0;answers=[];
+ const per={};Q.forEach(x=>per[x.t]=(per[x.t]||0)+1);
+ app.innerHTML=`<div class="eyebrow">Practice quiz</div>
+ <h1>Tool use, Claude Code &amp; MCP, accelerators</h1>
+ <p class="lead">Scenario questions in the style of Claude certification exams: you act as the engineer on a real system, pick the one best answer, and learn why the plausible distractors fail. After each answer you get a link to the docs on that concept.</p>
+ <div class="stats"><div class="stat"><b>25</b><span>scenario questions</span></div><div class="stat"><b>4</b><span>topics</span></div><div class="stat"><b>1</b><span>docs link per answer</span></div></div>
+ <h2>Overview: what the deck covers</h2>
+ <div class="grid">
+ <div class="tile"><b>Tool use (${per["Tool use"]})</b><span>The loop, tool_result role, descriptions with exclusions, required fields, MCP vs schemas.</span></div>
+ <div class="tile"><b>Claude Code (${per["Claude Code"]})</b><span>Permission modes, deny rules, human gates, CLAUDE.md size, hooks, skills, plugins.</span></div>
+ <div class="tile"><b>MCP (${per["MCP"]})</b><span>Transport and scope, keeping secrets out of config, OAuth redirect URIs.</span></div>
+ <div class="tile"><b>Accelerators (${per["Accelerators"]})</b><span>Packaging, contributing back, requirements, pinning versions, platforms, trust boundaries.</span></div></div>
+ <button class="primary" id="go">Start the quiz</button>
+ <div class="tip">Tip: press 1 to 4 to answer and Enter for the next question.</div>`;
+ document.getElementById("go").onclick=show;
+}
+function show(){
+ locked=false;const x=Q[i];
+ app.innerHTML=`<div class="top"><div class="eyebrow">Question ${i+1} of ${Q.length}</div><div class="eyebrow">Score ${score}</div></div>
+ <div class="bar"><i style="width:${(i/Q.length)*100}%"></i></div>
+ <span class="chip">${esc(x.t)}</span><div class="scen">Scenario: ${esc(x.s)}</div>
+ <div class="q">${esc(x.q)}</div>
+ <div id="opts">${x.o.map((o,k)=>`<button class="opt" data-k="${k}"><span class="k">${"ABCD"[k]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+ <div id="fb"></div>`;
+ app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+ window.scrollTo({top:0});
+}
+function pick(k){
+ if(locked)return;locked=true;const x=Q[i];const good=k===x.a;
+ if(good)score++;answers.push(k);
+ app.querySelectorAll(".opt").forEach((b,n)=>{b.disabled=true;if(n===x.a)b.classList.add("ok");else if(n===k)b.classList.add("no")});
+ const last=i===Q.length-1;
+ document.getElementById("fb").innerHTML=`<div class="fb ${good?"good":"bad"}"><b class="t">${good?"Correct":"Not quite"}</b><div>${esc(x.why)}</div><div style="margin-top:10px">Learn more: <a href="${x.l[1]}" target="_blank" rel="noopener">${esc(x.l[0])} ↗</a></div></div>
+ <button class="primary" id="next">${last?"See results":"Next question"}</button>`;
+ document.getElementById("next").onclick=next;
+ document.getElementById("next").focus();
+}
+function next(){ if(i<Q.length-1){i++;show()}else done() }
+function done(){
+ const per={};Q.forEach((x,n)=>{per[x.t]=per[x.t]||[0,0];per[x.t][1]++;if(answers[n]===x.a)per[x.t][0]++});
+ const pct=Math.round(score/Q.length*100);
+ const msg=pct>=80?"Strong. You can defend these decisions in a review.":pct>=60?"Solid base. Revisit the topics below.":"Worth another pass through the deck.";
+ const missed=Q.map((x,n)=>({x,n})).filter(o=>answers[o.n]!==o.x.a);
+ app.innerHTML=`<div class="eyebrow">Results</div><div class="bar"><i style="width:100%"></i></div>
+ <div class="big">${score}<span style="font-size:26px;color:var(--mute)"> / ${Q.length}</span></div>
+ <p class="lead" style="margin-top:10px">${pct}% · ${msg}</p>
+ <h2>By topic</h2>${TOPICS.map(t=>per[t]?`<div class="row"><span>${t}</span><b>${per[t][0]} / ${per[t][1]}</b></div>`:"").join("")}
+ ${missed.length?`<h2>Review what you missed</h2>${missed.map(o=>`<div class="rev"><b>Q${o.n+1}.</b> ${esc(o.x.q)}<br><span style="color:var(--ok)">Answer: ${esc(o.x.o[o.x.a])}</span><br><a href="${o.x.l[1]}" target="_blank" rel="noopener" style="color:var(--ink)">${esc(o.x.l[0])} ↗</a></div>`).join("")}`:"<h2>Perfect score</h2>"}
+ <button class="primary" id="again">Retake the quiz</button>`;
+ document.getElementById("again").onclick=home;window.scrollTo({top:0});
+}
+document.addEventListener("keydown",e=>{
+ const nx=document.getElementById("next");
+ if(e.key>="1"&&e.key<="4"&&document.getElementById("opts")&&!locked)pick(+e.key-1);
+ else if(e.key==="Enter"&&nx&&document.activeElement!==nx)nx.click();
+});
+home();
+</script>
+</body>
+</html>
